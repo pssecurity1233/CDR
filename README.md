@@ -6,6 +6,20 @@
 
 This repository contains a browser-based frontend and a JavaScript server backend for experimentation with case management and data analysis interfaces.
 
+## Local demo
+
+With Node.js 22 and npm installed, run from the repository root
+
+```sh
+cd backend/server
+npm ci
+npm start -- --local-demo
+```
+
+Open http://127.0.0.1:3001 and register a synthetic account. Each launch uses a fresh temporary folder. Temporary files may remain on disk after exit. The demo disables the backend IP lookup route. Some pages still use external web resources. Use synthetic data only.
+
+For a separately configured server, set JWT_SECRET privately for consistent sessions across restarts and ABUSEIPDB_API_KEY for optional IP enrichment. Never commit these values.
+
 ## Repository structure
 
 | Directory | Description |
