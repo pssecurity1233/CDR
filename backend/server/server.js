@@ -6,15 +6,33 @@ import path from 'path';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
+import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+const localDemo = process.argv.includes('--local-demo');
 const app = express();
 const PORT = process.env.PORT || 3001;
-const JWT_SECRET = "CDR_Forensic_Secret_2026";
+const JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('hex');
+const rootDir = localDemo ? fs.mkdtempSync(path.join(tmpdir(), 'cdr-demo-')) : process.cwd();
 
-app.use(cors());
+if (!localDemo) app.use(cors());
+if (localDemo) {
+  const frontend = fileURLToPath(new URL('../../frontend/', import.meta.url));
+  app.get('/', (req, res) => res.redirect('/login.html'));
+  for (const page of ['login','register','index','cases','analysis']) {
+    app.get('/' + page + '.html', (req, res) => {
+      const html = fs.readFileSync(path.join(frontend, page + '.html'), 'utf8');
+      res.type('html').send(html.replaceAll('https://cdr-mvko.onrender.com', ''));
+    });
+  }
+  app.use('/assets', express.static(path.join(frontend, 'assets')));
+  app.use('/js', express.static(path.join(frontend, 'js')));
+  app.post('/api/ip-bulk', (req, res) => res.status(403).json({error:'External lookups disabled in local demo'}));
+}
 app.use(express.json({ limit: '50mb' }));
 
-const DATA_DIR    = path.join(process.cwd(), 'data');
-const UPLOADS_DIR = path.join(process.cwd(), 'uploads');
+const DATA_DIR    = path.join(rootDir, 'data');
+const UPLOADS_DIR = path.join(rootDir, 'uploads');
 const CASES_FILE  = path.join(DATA_DIR, 'cases.json');
 const USERS_FILE  = path.join(DATA_DIR, 'users.json');
 
@@ -148,13 +166,13 @@ app.get('/api/cases/:id/files/:fileId/download', authenticateToken, (req, res) =
   res.download(file.path, file.name);
 });
 
-app.listen(PORT, () => {
+app.listen(Number(PORT), localDemo ? '127.0.0.1' : undefined, () => {
   console.log(`🔥 CDR Backend running → http://localhost:${PORT}`);
   console.log(`📁 Uploads → ${UPLOADS_DIR}`);
 });
 
 // ==================== IP THREAT INTELLIGENCE ====================
-const ABUSEIPDB_API_KEY = "d78965b3a5aea332a50c2133397f307703c020aaacfe782886b16fce925962a8efdfc35b3591499e";
+const ABUSEIPDB_API_KEY = process.env.ABUSEIPDB_API_KEY;
 
 const COUNTRY_NAMES = {
   IN:"India", US:"United States", GB:"United Kingdom", CN:"China", RU:"Russia",
@@ -170,6 +188,7 @@ const COUNTRY_NAMES = {
 };
 
 app.post('/api/ip-bulk', async (req, res) => {
+  if (!process.env.ABUSEIPDB_API_KEY) return res.status(503).json({error:'IP enrichment is not configured'});
   try {
     const { ips } = req.body;
     if (!Array.isArray(ips) || !ips.length)
