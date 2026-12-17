@@ -38,3 +38,11 @@ Development prototype. Security controls, access management, data retention and 
 ## Author
 
 [Prathamesh Shelar](https://github.com/pssecurity1233)
+
+## Contribute
+
+**First task** · Test the local demo with synthetic case records. Document any differences between the registration, login and case screens.
+
+[Check existing issues](https://github.com/pssecurity1233/CDR/issues) before opening a report. Include the environment, steps to reproduce, expected result and observed result. Omit credentials, personal records and confidential findings.
+
+For a pull request, use a focused branch, describe the change and include the checks you ran. Keep unrelated formatting changes separate.
